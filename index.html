@@ -5,39 +5,51 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mahnı sifarişi</title>
 <style>
-:root{--ink:#1d1433;--card:#2b1f49;--line:#46356f;--text:#f6f1ff;--mute:#b4a6d6;--hot:#ffcf4a}
 *{box-sizing:border-box;margin:0}
-body{background:var(--ink);color:var(--text);font:16px/1.4 system-ui,sans-serif;padding:16px}
-main{max-width:520px;margin:auto}
-input,button{font:inherit;width:100%;padding:11px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text);margin-bottom:8px}
-button{background:var(--hot);color:var(--ink);border:0;font-weight:700;cursor:pointer}
-#status{color:var(--mute);min-height:22px;margin-bottom:12px}
-#now{display:flex;gap:14px;align-items:center;background:var(--card);border-left:6px solid var(--hot);border-radius:12px;padding:16px}
-img{width:64px;height:64px;border-radius:50%;flex:none}
-li img{width:36px;height:36px}
-b{display:block;overflow-wrap:anywhere}
-#now b{font-size:1.25rem}
-span{color:var(--mute)}
-ol{list-style:none;padding:0;margin-top:8px}
-li{display:flex;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line)}
-li i{font-style:normal;font-weight:700;color:var(--hot);width:24px}
-#playerBox{margin-top:600px;width:200px;height:200px}
-@media (pointer:coarse){#playerBox{margin-top:24px}}
+[hidden]{display:none!important}
+body{background:#000;color:#fff;font:16px/1.3 system-ui,sans-serif}
+#setup{max-width:520px;margin:auto;padding:16px}
+input,button{font:inherit;width:100%;padding:11px;border-radius:8px;border:1px solid #4a76b8;background:#17294a;color:#fff;margin-bottom:8px}
+button{background:#ffd89a;color:#17294a;border:0;font-weight:700}
+.wrap{min-height:100vh;display:grid;place-items:center}
+#stage{container-type:inline-size;position:relative;width:min(100vw,177.78vh);aspect-ratio:16/9;overflow:hidden;background:linear-gradient(#325fa5,#4a76b8 52%,#294a7e 63%,#132344);text-shadow:0 2px 6px #0006}
+#stage>*{position:absolute}
+#status{top:1cqw;left:30%;right:30%;text-align:center;font-size:1.1cqw;opacity:.7}
+#left{top:3.5cqw;left:4cqw;width:52%}
+small{display:block;color:#ffe0a8;font-weight:700;letter-spacing:.2em;font-size:1.6cqw}
+#title{font-size:3.6cqw;font-weight:800;margin:1cqw 0;max-height:2.6em;overflow:hidden}
+#artist{font-size:2.3cqw;font-weight:700}
+#side{top:5.5cqw;left:59.5%;right:3cqw}
+h2{color:#ffe0a8;font-size:2.5cqw;margin-bottom:1cqw}
+#list{list-style:none;padding:0;font-size:1.3cqw}
+li{margin-bottom:.8cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#time{top:1cqw;right:1.5cqw;background:#13234499;padding:.6cqw 1cqw;border-radius:1cqw;font-size:1.4cqw;font-weight:700}
+#who{left:4cqw;bottom:2.4cqw;display:flex;align-items:center;gap:2.2cqw}
+#photo{width:16.5cqw;height:16.5cqw;border-radius:50%;border:.4cqw solid #f0bd7c;object-fit:cover;background:#fff}
+#user{font-size:3.6cqw;font-weight:800;max-width:34cqw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hint{right:3.5cqw;bottom:2.8cqw;font-size:2.2cqw;font-weight:700}
+#hint em{font-style:normal;color:#f0bd7c}
+#skip{display:block;width:200px;margin:8px auto}
+#playerBox{width:200px;height:200px;margin:8px auto}
+@media (pointer:coarse){.wrap{min-height:70vh}}
 </style>
 </head>
 <body>
-<main>
 <div id="setup">
   <input id="key" type="password" placeholder="YouTube API açarı">
   <input id="live" placeholder="Kanal ID (UC...), @kanal adı və ya canlı linki">
   <button id="start">Başlat</button>
 </div>
-<p id="status"></p>
-<div id="now"><div><b>Sifariş gözlənilir</b><span>Çata !sr mahnı adı yazın</span></div></div>
-<ol id="list"></ol>
+<div class="wrap"><div id="stage">
+  <p id="status">Canlı yayım gözlənilir…</p>
+  <div id="left"><small>İNDİ SƏSLƏNİR</small><p id="title"></p><p id="artist"></p></div>
+  <div id="side"><h2>Mahnı sırası</h2><ol id="list"></ol></div>
+  <div id="time" hidden></div>
+  <div id="who" hidden><img id="photo" alt="" referrerpolicy="no-referrer"><div><small>SİFARİŞ VERƏN</small><p id="user"></p></div></div>
+  <p id="hint"><em>!sr</em> mahnı adı yazaraq sifariş verin</p>
+</div></div>
 <button id="skip" hidden>Mahnını keç</button>
 <div id="playerBox"><div id="player"></div></div>
-</main>
 <script src="https://www.youtube.com/iframe_api"></script>
 <script>
 const $=id=>document.getElementById(id);
@@ -69,8 +81,9 @@ async function findLive(text){
       if(!c.items?.length) throw new Error('Kanal tapılmadı');
       channelId=c.items[0].id;
     }
-    const s=await api('search',{part:'id',channelId,eventType:'live',type:'video'});
-    id=s.items[0]?.id.videoId;
+    const p=await api('playlistItems',{part:'contentDetails',playlistId:'UU'+channelId.slice(2),maxResults:5});
+    const l=await api('videos',{part:'snippet',id:p.items.map(i=>i.contentDetails.videoId).join(',')});
+    id=l.items.find(i=>i.snippet.liveBroadcastContent==='live')?.id;
     if(!id) throw new Error('Kanalda hazırda canlı yoxdur');
   }
   const v=await api('videos',{part:'liveStreamingDetails',id});
@@ -94,8 +107,8 @@ $('start').onclick=async function start(){
     poll();
   }catch(e){
     if(e.message.includes('canlı yoxdur')){
-      say('Hazırda canlı yoxdur. 5 dəqiqədən sonra yenə yoxlanacaq.');
-      retry=setTimeout(start,300000);
+      say('Hazırda canlı yoxdur. Hər saniyə yoxlanılır…');
+      retry=setTimeout(start,1000);
     }else say('Xəta: '+e.message);
   }
 };
@@ -124,18 +137,20 @@ async function handle(m){
   if(!match) return;
   const mine=[current,...queue].filter(s=>s&&s.userId===a.channelId).length;
   if(mine>=3||queue.length>=30) return;
-  let id=videoId(match[1].trim()),title;
+  let id=videoId(match[1].trim()),title,artist;
   if(id){
     const v=await api('videos',{part:'snippet,status',id});
     if(!v.items[0]?.status.embeddable) return say('Bu video oxudula bilmir');
     title=v.items[0].snippet.title;
+    artist=v.items[0].snippet.channelTitle;
   }else{
     const s=await api('search',{part:'snippet',q:match[1],type:'video',videoEmbeddable:'true',videoCategoryId:'10',maxResults:1});
     if(!s.items.length) return say('Tapılmadı: '+match[1]);
     id=s.items[0].id.videoId;
     title=decode(s.items[0].snippet.title);
+    artist=decode(s.items[0].snippet.channelTitle);
   }
-  queue.push({id,title,user:a.displayName,userId:a.channelId,photo:a.profileImageUrl});
+  queue.push({id,title,artist,user:a.displayName,userId:a.channelId,photo:a.profileImageUrl});
   if(current) render(); else next();
 }
 
@@ -145,22 +160,24 @@ function next(){
   render();
 }
 
-function row(el,song,label){
-  const img=new Image();img.src=song.photo;img.alt='';img.referrerPolicy='no-referrer';
-  const box=document.createElement('div'),b=document.createElement('b'),s=document.createElement('span');
-  b.textContent=song.title;s.textContent=label+song.user;
-  box.append(b,s);el.append(img,box);
-}
-
 function render(){
-  $('now').textContent='';$('list').textContent='';
-  if(current) row($('now'),current,'Sifariş edən: ');
-  else $('now').textContent='Sifariş gözlənilir: !sr mahnı adı';
-  queue.forEach((song,i)=>{
-    const li=document.createElement('li'),n=document.createElement('i');
-    n.textContent=i+1;li.append(n);row(li,song,'');$('list').append(li);
-  });
+  $('title').textContent=current?current.title:'Sifariş gözlənilir';
+  $('artist').textContent=current?current.artist:'';
+  $('who').hidden=!current;
+  if(current){$('photo').src=current.photo;$('user').textContent=current.user}
+  $('list').textContent='';
+  const add=t=>{const li=document.createElement('li');li.textContent=t;$('list').append(li)};
+  queue.slice(0,6).forEach((s,i)=>add((i+1)+'. '+s.title+' ('+s.user+')'));
+  if(!queue.length) add('Sıra boşdur');
+  if(queue.length>6) add('və daha '+(queue.length-6)+' mahnı');
 }
+render();
+
+setInterval(()=>{
+  const left=current&&ready?Math.ceil(player.getDuration()-player.getCurrentTime()):0;
+  $('time').hidden=!(left>0);
+  if(left>0) $('time').textContent='Qalan vaxt: '+new Date(left*1000).toISOString().slice(11,19);
+},500);
 
 $('skip').onclick=next;
 
